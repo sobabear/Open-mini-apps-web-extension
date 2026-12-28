@@ -1,0 +1,42 @@
+{
+  "extName": { "message": "Open Mini Apps" },
+  "extShortName": { "message": "Open Mini Apps" },
+  "extDescription": {
+    "message": "Browse and open Open Mini Apps mini-apps from a side panel. Mini-apps run on sobabear.com in a regular tab."
+  },
+  "searchPlaceholder": { "message": "Search mini-apps" },
+  "searchLabel": { "message": "Search mini-apps" },
+  "categoriesLabel": { "message": "Categories" },
+  "refresh": { "message": "Refresh" },
+  "refreshLabel": { "message": "Refresh catalog" },
+  "allCategory": { "message": "All" },
+  "allApps": { "message": "All mini-apps" },
+  "appCount": {
+    "message": "$COUNT$ mini-apps",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "recentlyOpened": { "message": "Recently opened" },
+  "noResults": { "message": "No mini-apps match your search." },
+  "clearFilters": { "message": "Clear filters" },
+  "offlineNotice": { "message": "Couldn't refresh the catalog. Showing the saved copy." },
+  "loadError": { "message": "Couldn't load the mini-app catalog. Check your connection and try again." },
+  "retry": { "message": "Try again" },
+  "statusRefreshing": { "message": "Updating…" },
+  "statusVerified": {
+    "message": "Verified · $TIME$",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "statusCached": {
+    "message": "Saved copy · $TIME$",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "loading": { "message": "Loading mini-apps…" },
+  "openDirectory": { "message": "Browse the full directory" },
+  "opened": {
+    "message": "Opened $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "openFailed": { "message": "Couldn't open the mini-app." },
+  "offlineBadge": { "message": "Offline" },
+  "offlineBadgeTitle": { "message": "Works fully offline" }
+}

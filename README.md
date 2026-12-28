@@ -1,0 +1,107 @@
+# Open Mini Apps for Chrome
+
+A Manifest V3 side-panel launcher for [Open Mini Apps](https://sobabear.com/mini-apps/) mini-apps.
+
+Click the toolbar icon to browse the published catalog, search or filter by category, and open any
+mini-app in a regular browser tab. The extension verifies the publisher's signed catalog before
+showing it and keeps the last verified copy for offline browsing.
+
+## Why a launcher and not a package host?
+
+Chrome extensions may not run downloaded code under Manifest V3, so this extension does not install
+or execute signed `package.zip` mini-app packages. Instead it opens each mini-app's browser copy on
+`sobabear.com` (through `/mini-apps/<slug>/launch`), which is the same code the web directory already
+serves. Mini-apps keep their browser fallbacks for native operations and store their data on
+`sobabear.com` under `miniapp:<app id>`, exactly as they do in a normal browser tab.
+
+## Features
+
+- Side panel with search across names, subtitles, descriptions, tags and categories in every
+  language the catalog provides.
+- Category filter chips built from the catalog, with counts for the current view.
+- Recently opened apps (up to five), saved locally in `chrome.storage.local`.
+- Ed25519 signature verification of the catalog envelope using the publisher's pinned public keys
+  from `Open-Mini-Apps/contract/trusted-keys.json`.
+- Cached catalog with a "Verified" / "Saved copy" status line, rollback protection by catalog
+  sequence number, and a clear error state with Retry when no copy is available.
+- Light and dark appearance, keyboard-friendly controls, and English/Korean UI strings.
+
+## Install (unpacked)
+
+1. Open `chrome://extensions` in Chrome 116 or later.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and select this repository folder.
+4. Pin **Open Mini Apps** and click its toolbar icon to open the side panel.
+
+There is no build step and no dependency to install.
+
+## How it works
+
+- `src/catalog.js` fetches nothing itself; it verifies and parses the envelope:
+  - envelope format: `snapnote-miniapp-catalog`
+  - signature: Ed25519 over `"snapnote-miniapp-catalog/v1\n"` followed by the exact decoded payload
+    bytes
+  - trusted keys: `sobabear-2026-a` and `sobabear-2026-backup` (pinned copies)
+  - at least one signature must verify with a trusted key that the payload does not revoke
+- `src/panel.js` loads the cached catalog first, then fetches
+  `https://sobabear.com/mini-apps/v1/catalog.json` with `cache: "no-store"`, verifies it, saves it
+  when its sequence is not older than the cached one, and renders the list.
+- Clicking an app opens `https://sobabear.com/mini-apps/<slug>/launch` in a new tab and updates the
+  recent list.
+- `src/background.js` sets the side panel to open when the toolbar action is clicked.
+
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `sidePanel` | Show the launcher in Chrome's side panel. |
+| `storage` | Cache the verified catalog and remember recently opened apps locally. |
+| `https://sobabear.com/*` (host permission) | Fetch the catalog, load app icons from the catalog origin, and open mini-app web copies. |
+
+The extension sends no analytics and collects no data.
+
+## Project layout
+
+```
+manifest.json          Manifest V3 definition
+_locales/en/           English UI strings (default)
+_locales/ko/           Korean UI strings
+icons/                 Extension icons (SVG source and generated PNGs)
+src/background.js      Service worker: opens the side panel on action click
+src/catalog.js         Pure catalog verification, search, URL and recent-list helpers
+src/panel.html         Side panel markup
+src/panel.css          Side panel styles (light and dark)
+src/panel.js           Side panel controller
+test/catalog.test.js   Node unit tests for src/catalog.js
+```
+
+## Development
+
+Requires Node.js 22 or later for the tests.
+
+```bash
+npm test
+```
+
+The tests cover signature verification with generated Ed25519 keys, tampered and revoked catalogs,
+localized strings, search and category filtering, launch and icon URL resolution, the recent list,
+and the sequence rollback guard. The pinned keys are also checked against the publisher contract.
+
+To regenerate the PNG icons from `icons/icon.svg` (needs `rsvg-convert`):
+
+```bash
+for size in 16 32 48 128; do
+  rsvg-convert -w "$size" -h "$size" icons/icon.svg -o "icons/icon${size}.png"
+done
+```
+
+## Notes and limits
+
+- The extension is a launcher, not a native host: it does not inject `window.SnapnoteMiniApp`, does
+  not provide Runtime 2–6 native operations, and does not claim a host id in the contract.
+- Mini-app data is stored by the `sobabear.com` web copy, not inside the extension. The extension
+  itself only stores the catalog cache and the recent-app list.
+- Offline support applies to browsing the saved catalog; a mini-app still needs the network the
+  first time its browser copy is loaded, unless the browser has it cached.
+- Public keys are copied from `Open-Mini-Apps/contract/trusted-keys.json`; if the publisher rotates
+  keys, update `TRUSTED_KEYS` in `src/catalog.js` and release a new extension version.

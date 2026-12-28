@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Open Mini Apps</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <div class="panel">
+      <header class="top">
+        <img class="logo" src="../icons/icon32.png" width="28" height="28" alt="" />
+        <div class="top-text">
+          <h1 id="app-title">Open Mini Apps</h1>
+          <span id="status" class="status" role="status" aria-live="polite"></span>
+        </div>
+        <button id="refresh" class="icon-button" type="button" aria-label="Refresh catalog" title="Refresh catalog">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.34 6.34" />
+            <path d="M20 5v6h-6" />
+          </svg>
+        </button>
+      </header>
+
+      <input
+        id="search"
+        class="search"
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Search mini-apps"
+        placeholder="Search mini-apps"
+      />
+
+      <nav id="categories" class="categories" aria-label="Categories"></nav>
+
+      <p id="banner" class="banner" hidden></p>
+
+      <section id="recent-section" class="section" hidden>
+        <h2 id="recent-title" class="section-title">Recently opened</h2>
+        <div id="recent" class="recent"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2 id="results-title" class="section-title">All mini-apps</h2>
+          <span id="results-count" class="count"></span>
+        </div>
+        <div id="apps" class="apps"></div>
+        <div id="empty" class="empty" hidden>
+          <p id="empty-text">No mini-apps match your search.</p>
+          <button id="clear-filters" class="text-button" type="button">Clear filters</button>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <a id="directory-link" href="https://sobabear.com/mini-apps/" target="_blank" rel="noopener noreferrer">Browse the full directory</a>
+      </footer>
+
+      <div id="live" class="visually-hidden" aria-live="polite"></div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "miniapp-extension",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A Chrome side-panel launcher for Open Mini Apps.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}
