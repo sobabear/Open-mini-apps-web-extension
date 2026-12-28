@@ -1,0 +1,48 @@
+{
+  "extension": {
+    "name": "Open Mini Apps",
+    "version": "1.0.0",
+    "manifest": "manifest.json",
+    "package": "release/open-mini-apps-1.0.0.zip",
+    "icon128": "icons/icon128.png"
+  },
+  "storeListing": {
+    "title": "Open Mini Apps",
+    "summary": "Browse and open Open Mini Apps mini-apps from a side panel. Mini-apps run on sobabear.com in a regular tab.",
+    "category": "Productivity",
+    "language": "en",
+    "homepageUrl": "https://sobabear.com/mini-apps/",
+    "supportUrl": "https://github.com/sobabear/Open-mini-apps-web-extension",
+    "supportEmail": "aringod7@gmail.com",
+    "privacyPolicyUrl": "https://github.com/sobabear/Open-mini-apps-web-extension/blob/main/PRIVACY.md",
+    "detailedDescription": {
+      "en": "Open Mini Apps puts a launcher for small, useful web tools right in Chrome's side panel.\n\nBrowse the published Open Mini Apps catalog, search by name, description or tag, filter by category, and open any mini-app in a regular tab on sobabear.com. The extension verifies the publisher's signed catalog with pinned Ed25519 keys before showing it, keeps the last verified copy for offline browsing, and remembers the mini-apps you opened recently.\n\nHighlights\n- Search across English, Korean and other catalog languages as you type\n- Category chips built from the live catalog\n- Recently opened mini-apps, one click away\n- Light and dark themes that follow your system\n- Signed catalog verification (Ed25519) on every refresh\n- Offline access to the last verified catalog\n- No account, no ads, no tracking\n\nHow it works\nMini-apps are not bundled into or downloaded by the extension. Each one opens its browser copy on sobabear.com at https://sobabear.com/mini-apps/<slug>/launch, the same page the web directory serves, so the extension never executes remotely hosted code.\n\nPermissions\n- sidePanel: show the launcher in Chrome's side panel.\n- storage: keep the verified catalog and recent list on your device.\n- sobabear.com: fetch the signed catalog and app icons from https://sobabear.com.\n\nOpen Mini Apps is an open-source project.\nSource code: https://github.com/sobabear/Open-mini-apps-web-extension\nPrivacy policy: https://github.com/sobabear/Open-mini-apps-web-extension/blob/main/PRIVACY.md",
+      "ko": "Open Mini Apps는 Chrome 사이드 패널에서 작은 웹 도구들을 찾아 바로 열 수 있는 런처입니다.\n\n공개된 Open Mini Apps 카탈로그를 둘러보고, 이름·설명·태그로 검색하거나 카테고리로 필터링한 뒤, 미니앱을 sobabear.com의 일반 탭에서 열 수 있습니다. 확장 프로그램은 게시자의 서명된 카탈로그를 고정된 Ed25519 키로 검증한 뒤 표시하며, 마지막으로 검증된 사본을 오프라인용으로 보관하고 최근에 연 미니앱을 기억합니다.\n\n주요 기능\n- 영어, 한국어 등 카탈로그의 여러 언어를 아우르는 실시간 검색\n- 실시간 카탈로그 기반 카테고리 칩\n- 최근에 연 미니앱 바로가기\n- 시스템 설정을 따르는 라이트·다크 테마\n- 새로고침할 때마다 Ed25519 서명 검증\n- 마지막으로 검증된 카탈로그의 오프라인 열람\n- 계정, 광고, 추적 없음\n\n동작 방식\n미니앱은 확장 프로그램에 포함되거나 내려받아지지 않습니다. 각 미니앱은 sobabear.com에서 제공되는 웹 사본(https://sobabear.com/mini-apps/<slug>/launch)을 일반 탭에서 열기만 하므로, 확장 프로그램이 원격 코드를 실행하지 않습니다.\n\n권한\n- sidePanel: 사이드 패널에 런처 표시\n- storage: 검증된 카탈로그와 최근 목록을 기기에 저장\n- sobabear.com: 서명된 카탈로그와 앱 아이콘 요청\n\n오픈소스 프로젝트입니다.\n소스 코드: https://github.com/sobabear/Open-mini-apps-web-extension\n개인정보처리방침: https://github.com/sobabear/Open-mini-apps-web-extension/blob/main/PRIVACY.md"
+    }
+  },
+  "privacyPractices": {
+    "singlePurpose": "Open Mini Apps is a single-purpose side-panel launcher: it lets users browse the Open Mini Apps catalog published on sobabear.com and open a selected mini-app in a browser tab. All features serve this one purpose.",
+    "permissionJustifications": {
+      "sidePanel": "Provides the extension's entire user interface: a Chrome side panel that lists mini-apps from the verified catalog.",
+      "storage": "Stores the last verified catalog on the local device for offline browsing and keeps a local list of up to five recently opened mini-app IDs. Nothing is sent off the device.",
+      "hostPermission:https://sobabear.com/*": "Fetches the signed mini-app catalog (https://sobabear.com/mini-apps/v1/catalog.json) and app icons from the catalog origin. The extension does not inject scripts or read data on other sites."
+    },
+    "remoteCode": "No. The extension does not load or execute remotely hosted code. It fetches a JSON catalog as data, displays remote app icons as images, and opens mini-app web pages in regular browser tabs.",
+    "dataUsage": {
+      "collectsUserData": false,
+      "summary": "No personal data, browsing history or usage analytics is collected or transmitted. Only the cached catalog and the recent-app ID list are stored locally in chrome.storage.local."
+    }
+  },
+  "assets": {
+    "icon128": "icons/icon128.png",
+    "screenshots": [
+      "store/screenshots/01-browse.jpg",
+      "store/screenshots/02-search.jpg",
+      "store/screenshots/03-recent.jpg",
+      "store/screenshots/04-dark.jpg"
+    ],
+    "screenshotsSize": "1280x800",
+    "smallPromo": "store/promo/small-promo-440x280.jpg",
+    "smallPromoSize": "440x280"
+  }
+}

@@ -95,6 +95,21 @@ for size in 16 32 48 128; do
 done
 ```
 
+## Release
+
+Chrome Web Store listing copy, permission justifications, data-usage answers and the submission
+checklist live in [store/SUBMISSION.md](store/SUBMISSION.md) and
+[store/metadata.json](store/metadata.json). Screenshots and the small promo tile are under
+`store/`; the privacy policy is [PRIVACY.md](PRIVACY.md).
+
+```bash
+npm test
+npm run package          # writes release/open-mini-apps-<version>.zip
+```
+
+The ZIP contains only `manifest.json`, `src/`, `icons/` and `_locales/`, with `manifest.json` at the
+root. Bump `version` in `manifest.json` (and `package.json`) before every new upload.
+
 ## Notes and limits
 
 - The extension is a launcher, not a native host: it does not inject `window.SnapnoteMiniApp`, does
