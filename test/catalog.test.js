@@ -10,15 +10,22 @@ import {
   SIGNING_CONTEXT,
   TRUSTED_KEYS,
   appIconUrl,
+  appScreenshotUrls,
+  appTabPatterns,
+  catalogUpdates,
+  categoryCounts,
   categoryLabel,
   filterApps,
+  httpsUrl,
   isNewerOrEqual,
   launchUrl,
   localized,
+  markAppSeen,
   mergeRecent,
   openCatalog,
   validateCatalogPayload,
   verifyEnvelope,
+  versionsFromApps,
 } from '../src/catalog.js';
 
 function base64(buffer) {
@@ -246,6 +253,62 @@ test('filterApps filters by category', () => {
   assert.deepEqual(filterApps(null), []);
 });
 
+test('filterApps applies the offline and no-data-collection quick filters', () => {
+  const payload = samplePayload();
+  const apps = payload.apps.map((app) => {
+    if (app.id === 'com.sobabear.units') return { ...app, privacy: { collectsData: false } };
+    if (app.id === 'com.sobabear.devtools') return { ...app, privacy: { collectsData: true } };
+    return app;
+  });
+  const offline = filterApps(apps, { categories: payload.categories, offlineOnly: true });
+  assert.deepEqual(offline.map((app) => app.slug), ['units']);
+  const clean = filterApps(apps, { categories: payload.categories, noDataCollection: true });
+  assert.deepEqual(clean.map((app) => app.slug), ['units']);
+  const both = filterApps(apps, { categories: payload.categories, offlineOnly: true, noDataCollection: true });
+  assert.deepEqual(both.map((app) => app.slug), ['units']);
+  assert.deepEqual(filterApps(apps, { categories: payload.categories, noDataCollection: false }).map((app) => app.slug), [
+    'units',
+    'devtools',
+  ]);
+});
+
+test('filterApps ranks name matches above description matches', () => {
+  const base = samplePayload().apps[1];
+  const nameMatch = {
+    ...base,
+    id: 'name-match',
+    slug: 'name-match',
+    name: { en: 'JSON Viewer' },
+    description: { en: 'A small helper' },
+    tags: [],
+  };
+  const descriptionMatch = {
+    ...base,
+    id: 'description-match',
+    slug: 'description-match',
+    name: { en: 'Text Helper' },
+    description: { en: 'Formats JSON quickly' },
+    tags: [],
+  };
+  const result = filterApps([descriptionMatch, nameMatch], { query: 'json', categories: [] });
+  assert.deepEqual(result.map((app) => app.slug), ['name-match', 'description-match']);
+});
+
+test('categoryCounts counts visible apps per category for the current query', () => {
+  const payload = samplePayload();
+  assert.deepEqual(categoryCounts(payload.apps, { categories: payload.categories }), {
+    all: 2,
+    utilities: 1,
+    developer: 1,
+  });
+  assert.deepEqual(categoryCounts(payload.apps, { categories: payload.categories, query: 'json' }), {
+    all: 1,
+    utilities: 0,
+    developer: 1,
+  });
+  assert.deepEqual(categoryCounts(null), { all: 0 });
+});
+
 test('launch and icon URLs resolve against sobabear.com', () => {
   const [app] = samplePayload().apps;
   assert.equal(launchUrl(app), 'https://sobabear.com/mini-apps/units/launch');
@@ -260,6 +323,53 @@ test('launch and icon URLs resolve against sobabear.com', () => {
   assert.equal(appIconUrl({ icon: { url: 'javascript:alert(1)' } }), '');
   assert.equal(appIconUrl({ icon: { url: 'http://sobabear.com/icon.svg' } }), '');
   assert.equal(appIconUrl({ icon: { url: 'http://[' } }), '');
+});
+
+test('screenshot, canonical and tab patterns stay https-only and scoped to sobabear', () => {
+  const [app] = samplePayload().apps;
+  assert.deepEqual(
+    appScreenshotUrls({
+      ...app,
+      screenshots: ['apps/x/1.webp', 'https://cdn.example/2.webp', 'http://sobabear.com/3.webp', 'javascript:alert(1)', 7, ''],
+    }),
+    ['https://sobabear.com/mini-apps/v1/apps/x/1.webp', 'https://cdn.example/2.webp'],
+  );
+  assert.deepEqual(appScreenshotUrls({}), []);
+  assert.equal(httpsUrl('https://sobabear.com/mini-apps/units'), 'https://sobabear.com/mini-apps/units');
+  assert.equal(httpsUrl('http://sobabear.com/mini-apps/units'), '');
+  assert.equal(httpsUrl('javascript:alert(1)'), '');
+  assert.equal(httpsUrl('not a url'), '');
+  assert.deepEqual(appTabPatterns(app), [
+    'https://sobabear.com/mini-apps/units/launch',
+    'https://sobabear.com/mini-apps/v1/apps/com.sobabear.units/1.1.2/web/*',
+  ]);
+  assert.deepEqual(appTabPatterns({ slug: 'a b' }), ['https://sobabear.com/mini-apps/a%20b/launch']);
+  assert.deepEqual(appTabPatterns({}), []);
+});
+
+test('catalogUpdates flags new and updated apps once a baseline exists', () => {
+  const payload = samplePayload();
+  const baseline = versionsFromApps(payload.apps);
+  assert.deepEqual(baseline, { 'com.sobabear.units': '1.1.2', 'com.sobabear.devtools': '1.0.2' });
+  assert.deepEqual(catalogUpdates(payload.apps, null), { statuses: {}, count: 0 });
+  assert.deepEqual(catalogUpdates(payload.apps, baseline), { statuses: {}, count: 0 });
+
+  const nextApps = payload.apps.map((app) =>
+    app.id === 'com.sobabear.devtools' ? { ...app, version: '1.1.0' } : app,
+  );
+  nextApps.push({ ...payload.apps[0], id: 'com.sobabear.fresh', slug: 'fresh', version: '0.1.0' });
+  const updates = catalogUpdates(nextApps, baseline);
+  assert.deepEqual(updates, {
+    statuses: { 'com.sobabear.devtools': 'updated', 'com.sobabear.fresh': 'new' },
+    count: 2,
+  });
+
+  const seen = markAppSeen(baseline, nextApps[1]);
+  assert.deepEqual(seen, { 'com.sobabear.units': '1.1.2', 'com.sobabear.devtools': '1.1.0' });
+  assert.deepEqual(baseline, { 'com.sobabear.units': '1.1.2', 'com.sobabear.devtools': '1.0.2' });
+  assert.equal(catalogUpdates(nextApps, seen).count, 1);
+  assert.equal(catalogUpdates(nextApps, seen).statuses['com.sobabear.fresh'], 'new');
+  assert.deepEqual(markAppSeen(null, { id: 'x', version: '2' }), { x: '2' });
 });
 
 test('mergeRecent dedupes, orders and caps', () => {

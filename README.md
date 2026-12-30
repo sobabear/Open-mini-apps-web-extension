@@ -17,9 +17,18 @@ serves. Mini-apps keep their browser fallbacks for native operations and store t
 ## Features
 
 - Side panel with search across names, subtitles, descriptions, tags and categories in every
-  language the catalog provides.
-- Category filter chips built from the catalog, with counts for the current view.
+  language the catalog provides, ranked so name matches come first.
+- Category filter chips with live counts for the current search, plus quick toggles for apps that
+  work fully offline and apps that collect no data.
+- App details view with screenshots, the full description, release notes, the privacy summary,
+  version and other facts, and a link to the app's page.
+- Keyboard quick launcher: `Alt+Shift+M` opens the panel, `/` or `Ctrl+K` (`Cmd+K`) focuses search,
+  arrow keys move through results, and Enter opens the first match. Change the shortcut at
+  `chrome://extensions/shortcuts`.
 - Recently opened apps (up to five), saved locally in `chrome.storage.local`.
+- "New" and "Updated" badges comparing the catalog with the app versions you have opened, plus a
+  toolbar badge count that clears as you open those apps.
+- Clicking an app switches to its already-open tab instead of opening a duplicate.
 - Ed25519 signature verification of the catalog envelope using the publisher's pinned public keys
   from `Open-Mini-Apps/contract/trusted-keys.json`.
 - Cached catalog with a "Verified" / "Saved copy" status line, rollback protection by catalog
@@ -43,20 +52,25 @@ There is no build step and no dependency to install.
     bytes
   - trusted keys: `sobabear-2026-a` and `sobabear-2026-backup` (pinned copies)
   - at least one signature must verify with a trusted key that the payload does not revoke
+  - it also holds the pure search, filter, category-count, URL, tab-pattern and new/updated helpers
 - `src/panel.js` loads the cached catalog first, then fetches
   `https://sobabear.com/mini-apps/v1/catalog.json` with `cache: "no-store"`, verifies it, saves it
   when its sequence is not older than the cached one, and renders the list.
-- Clicking an app opens `https://sobabear.com/mini-apps/<slug>/launch` in a new tab and updates the
-  recent list.
-- `src/background.js` sets the side panel to open when the toolbar action is clicked.
+- Clicking an app opens `https://sobabear.com/mini-apps/<slug>/launch` in a tab (or switches to an
+  already-open tab showing that app version) and updates the recent list.
+- The first verified catalog records a baseline of app versions in `chrome.storage.local`. Later
+  refreshes compare against the versions you have opened to show "New" and "Updated" badges; opening
+  an app records its version and clears its badge.
+- `src/background.js` sets the side panel to open when the toolbar action is clicked; the
+  `_execute_action` command lets `Alt+Shift+M` trigger the same action.
 
 ## Permissions
 
 | Permission | Why |
 | --- | --- |
 | `sidePanel` | Show the launcher in Chrome's side panel. |
-| `storage` | Cache the verified catalog and remember recently opened apps locally. |
-| `https://sobabear.com/*` (host permission) | Fetch the catalog, load app icons from the catalog origin, and open mini-app web copies. |
+| `storage` | Cache the verified catalog, remember recently opened apps, and keep the opened-version baseline for badges, all locally. |
+| `https://sobabear.com/*` (host permission) | Fetch the catalog, load app icons and screenshots from the catalog origin, open mini-app web copies, and check whether an app's tab is already open. |
 
 The extension sends no analytics and collects no data.
 
@@ -84,8 +98,9 @@ npm test
 ```
 
 The tests cover signature verification with generated Ed25519 keys, tampered and revoked catalogs,
-localized strings, search and category filtering, launch and icon URL resolution, the recent list,
-and the sequence rollback guard. The pinned keys are also checked against the publisher contract.
+localized strings, search ranking, category and quick filters, category counts, launch, icon,
+screenshot, canonical and tab-pattern URLs, new/updated comparison, the recent list, and the
+sequence rollback guard. The pinned keys are also checked against the publisher contract.
 
 To regenerate the PNG icons from `icons/icon.svg` (needs `rsvg-convert`):
 
@@ -105,17 +120,45 @@ checklist live in [store/SUBMISSION.md](store/SUBMISSION.md) and
 ```bash
 npm test
 npm run package          # writes release/open-mini-apps-<version>.zip
+npm run publish          # build, upload and submit for review through the Chrome Web Store API
 ```
 
 The ZIP contains only `manifest.json`, `src/`, `icons/` and `_locales/`, with `manifest.json` at the
 root. Bump `version` in `manifest.json` (and `package.json`) before every new upload.
+
+### Automated publish
+
+`npm run publish` uses the Chrome Web Store API v2. One-time setup:
+
+1. Upload the first version in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole)
+   and fill the Store listing and Privacy tabs (the API cannot create a new item).
+2. Create a Google Cloud service account, enable the Chrome Web Store API and IAM Service Account
+   Credentials API, and register the service account email in Dashboard → **Account**.
+3. Put the Publisher ID (Publisher → Settings), Extension ID (item Package tab) and service account
+   in `~/.config/chrome-webstore/config.json`:
+
+```json
+{
+  "publisherId": "...",
+  "extensionId": "...",
+  "serviceAccount": "name@project.iam.gserviceaccount.com"
+}
+```
+
+The script obtains a short-lived token with
+`gcloud auth print-access-token --impersonate-service-account=... --scopes=https://www.googleapis.com/auth/chromewebstore`
+(or uses `CWS_ACCESS_TOKEN` when set), uploads the ZIP, waits for the upload to finish, calls
+`publish`, and prints the item status. `npm run publish -- --no-publish` uploads without submitting,
+and `npm run publish -- --status` only prints the current status. `CWS_PUBLISHER_ID`,
+`CWS_EXTENSION_ID` and `CWS_SERVICE_ACCOUNT` override the config file.
 
 ## Notes and limits
 
 - The extension is a launcher, not a native host: it does not inject `window.SnapnoteMiniApp`, does
   not provide Runtime 2–6 native operations, and does not claim a host id in the contract.
 - Mini-app data is stored by the `sobabear.com` web copy, not inside the extension. The extension
-  itself only stores the catalog cache and the recent-app list.
+  itself only stores the catalog cache, the recent-app list and the app-version baseline used for
+  "New" and "Updated" badges.
 - Offline support applies to browsing the saved catalog; a mini-app still needs the network the
   first time its browser copy is loaded, unless the browser has it cached.
 - Public keys are copied from `Open-Mini-Apps/contract/trusted-keys.json`; if the publisher rotates

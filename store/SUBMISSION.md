@@ -28,7 +28,7 @@ Before every new upload, bump `version` in `manifest.json` (and `package.json`).
 
 1. Open the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole)
    and register as a developer if needed (one-time fee, 2-step verification).
-2. Click **Add new item** and upload `release/open-mini-apps-1.0.0.zip`.
+2. Click **Add new item** and upload `release/open-mini-apps-1.1.0.zip`.
 3. Fill in the tabs below, then click **Submit for review**.
 
 ## 3. Store listing tab
@@ -61,8 +61,8 @@ Before every new upload, bump `version` in `manifest.json` (and `package.json`).
 | Permission | Justification |
 | --- | --- |
 | `sidePanel` | Provides the extension's entire user interface: a Chrome side panel that lists mini-apps from the verified catalog. |
-| `storage` | Stores the last verified catalog on the local device for offline browsing and keeps a local list of up to five recently opened mini-app IDs. Nothing is sent off the device. |
-| `https://sobabear.com/*` | Fetches the signed mini-app catalog (`https://sobabear.com/mini-apps/v1/catalog.json`) and app icons from the catalog origin. The extension does not inject scripts or read data on other sites. |
+| `storage` | Stores the last verified catalog on the local device for offline browsing, a local list of up to five recently opened mini-app IDs, and the version last opened for each mini-app (used only for New/Updated badges). Nothing is sent off the device. |
+| `https://sobabear.com/*` | Fetches the signed mini-app catalog (`https://sobabear.com/mini-apps/v1/catalog.json`), app icons and screenshots from the catalog origin, and checks for an already-open mini-app tab on sobabear.com. The extension does not inject scripts or read data on other sites. |
 
 **Remote code** — select **No, I am not using remote code**. The extension fetches a JSON catalog as
 data, displays app icons as images, and opens mini-app web pages in regular browser tabs. It never
@@ -70,7 +70,7 @@ downloads, bundles or executes mini-app JavaScript.
 
 **Data usage** — select that the extension does **not** collect user data. The extension has no
 analytics, accounts, ads or third-party requests; `chrome.storage.local` only holds the catalog
-cache and the recent-app ID list.
+cache, the recent-app ID list and the opened-version baseline.
 
 **Privacy policy URL**
 
@@ -95,22 +95,35 @@ https://github.com/sobabear/Open-mini-apps-web-extension/blob/main/PRIVACY.md
 - For an update: change code, bump the manifest version, run `npm test`, `npm run package`, upload
   the new ZIP under **Package**, and submit for review again.
 
-## Optional: API automation
+## API automation for later releases
 
-For repeat releases, enable the Chrome Web Store API in Google Cloud Console, create an OAuth
-client and refresh token, then upload and publish non-interactively:
+After the first upload and submission in the dashboard, later versions can be published with the
+Chrome Web Store API v2:
+
+1. In Google Cloud project `playstorecicd-518918`, the Chrome Web Store API and IAM Service Account
+   Credentials API are enabled and the service account
+   `chrome-webstore-publisher@playstorecicd-518918.iam.gserviceaccount.com` exists.
+2. Add that service account email under Developer Dashboard → **Account**.
+3. Copy the **Publisher ID** (Publisher → Settings) and **Extension ID** (item → Package) into
+   `~/.config/chrome-webstore/config.json`:
+
+```json
+{
+  "publisherId": "<PUBLISHER_ID>",
+  "extensionId": "<EXTENSION_ID>",
+  "serviceAccount": "chrome-webstore-publisher@playstorecicd-518918.iam.gserviceaccount.com"
+}
+```
+
+Then bump `version` in `manifest.json`/`package.json` and run:
 
 ```bash
-npx chrome-webstore-upload-cli upload \
-  --source release/open-mini-apps-1.0.0.zip \
-  --extension-id <EXTENSION_ID> \
-  --client-id <CLIENT_ID> \
-  --client-secret <CLIENT_SECRET> \
-  --refresh-token <REFRESH_TOKEN>
-
-npx chrome-webstore-upload-cli publish \
-  --extension-id <EXTENSION_ID> \
-  --client-id <CLIENT_ID> \
-  --client-secret <CLIENT_SECRET> \
-  --refresh-token <REFRESH_TOKEN>
+npm test
+npm run publish                 # build ZIP, upload, wait, submit for review, print status
+npm run publish -- --no-publish # upload only
+npm run publish -- --status     # check upload/review status
 ```
+
+The script uses `gcloud auth print-access-token --impersonate-service-account=...` with the
+`chromewebstore` scope. If gcloud impersonation is unavailable, set `CWS_ACCESS_TOKEN`. The old
+OAuth refresh-token flow also still works with the same v2 endpoints.

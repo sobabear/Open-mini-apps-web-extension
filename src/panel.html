@@ -24,40 +24,57 @@
         </button>
       </header>
 
-      <input
-        id="search"
-        class="search"
-        type="search"
-        autocomplete="off"
-        spellcheck="false"
-        aria-label="Search mini-apps"
-        placeholder="Search mini-apps"
-      />
-
-      <nav id="categories" class="categories" aria-label="Categories"></nav>
-
       <p id="banner" class="banner" hidden></p>
 
-      <section id="recent-section" class="section" hidden>
-        <h2 id="recent-title" class="section-title">Recently opened</h2>
-        <div id="recent" class="recent"></div>
-      </section>
+      <div id="browse" class="browse">
+        <input
+          id="search"
+          class="search"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search mini-apps"
+          placeholder="Search mini-apps"
+        />
 
-      <section class="section">
-        <div class="section-head">
-          <h2 id="results-title" class="section-title">All mini-apps</h2>
-          <span id="results-count" class="count"></span>
-        </div>
-        <div id="apps" class="apps"></div>
-        <div id="empty" class="empty" hidden>
-          <p id="empty-text">No mini-apps match your search.</p>
-          <button id="clear-filters" class="text-button" type="button">Clear filters</button>
-        </div>
-      </section>
+        <nav id="categories" class="categories" aria-label="Categories"></nav>
 
-      <footer class="footer">
-        <a id="directory-link" href="https://sobabear.com/mini-apps/" target="_blank" rel="noopener noreferrer">Browse the full directory</a>
-      </footer>
+        <div id="filters" class="filters" role="group" aria-label="Quick filters">
+          <button id="filter-offline" class="chip filter-chip" type="button" aria-pressed="false">Offline ready</button>
+          <button id="filter-no-data" class="chip filter-chip" type="button" aria-pressed="false">No data collection</button>
+        </div>
+
+        <section id="recent-section" class="section" hidden>
+          <h2 id="recent-title" class="section-title">Recently opened</h2>
+          <div id="recent" class="recent"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <h2 id="results-title" class="section-title">All mini-apps</h2>
+            <span id="results-count" class="count"></span>
+          </div>
+          <div id="apps" class="apps"></div>
+          <div id="empty" class="empty" hidden>
+            <p id="empty-text">No mini-apps match your search.</p>
+            <button id="clear-filters" class="text-button" type="button">Clear filters</button>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <a id="directory-link" href="https://sobabear.com/mini-apps/" target="_blank" rel="noopener noreferrer">Browse the full directory</a>
+        </footer>
+      </div>
+
+      <section id="detail" class="detail" hidden aria-labelledby="detail-name">
+        <button id="detail-back" class="detail-back" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+          <span id="detail-back-label">Back</span>
+        </button>
+        <div id="detail-content" class="detail-content"></div>
+      </section>
 
       <div id="live" class="visually-hidden" aria-live="polite"></div>
     </div>

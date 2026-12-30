@@ -162,20 +162,87 @@ function searchableText(app, categories, locale) {
   return values.join('\n').toLowerCase();
 }
 
+function isLaunchable(app) {
+  return Boolean(app && app.status === 'published' && typeof app.webUrl === 'string' && app.webUrl !== '');
+}
+
+function lowerFieldText(value) {
+  if (typeof value === 'string') return value.toLowerCase();
+  if (value && typeof value === 'object') {
+    return Object.values(value)
+      .filter((item) => typeof item === 'string')
+      .join('\n')
+      .toLowerCase();
+  }
+  return '';
+}
+
+/** Rough relevance score that favours name matches over hits buried in prose. */
+function relevanceScore(app, tokens, categories, locale) {
+  const name = lowerFieldText(app.name);
+  const subtitle = lowerFieldText(app.subtitle);
+  const description = lowerFieldText(app.description);
+  const tags = Array.isArray(app.tags)
+    ? app.tags.filter((tag) => typeof tag === 'string').join('\n').toLowerCase()
+    : '';
+  const meta = `${app.category || ''}\n${categoryLabel(categories, app.category, locale)}\n${app.slug || ''}`.toLowerCase();
+  let score = 0;
+  for (const token of tokens) {
+    if (name.startsWith(token)) score += 8;
+    else if (name.includes(token)) score += 6;
+    if (tags.includes(token)) score += 3;
+    if (subtitle.includes(token)) score += 2;
+    if (meta.includes(token)) score += 1;
+    if (description.includes(token)) score += 1;
+  }
+  return score;
+}
+
 /**
  * Filters published apps that have a browser copy.
  * `query` splits on whitespace; every token must match name, subtitle,
  * description, tags, category or slug in any catalog language.
+ * With a query, results are ordered by relevance while keeping catalog order
+ * for ties. `offlineOnly` and `noDataCollection` are optional quick filters.
  */
-export function filterApps(apps, { query = '', category = 'all', locale = 'en', categories = [] } = {}) {
+export function filterApps(
+  apps,
+  {
+    query = '',
+    category = 'all',
+    locale = 'en',
+    categories = [],
+    offlineOnly = false,
+    noDataCollection = false,
+  } = {},
+) {
   const tokens = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return (Array.isArray(apps) ? apps : []).filter((app) => {
-    if (!app || app.status !== 'published' || typeof app.webUrl !== 'string' || app.webUrl === '') return false;
+  const matched = (Array.isArray(apps) ? apps : []).filter((app) => {
+    if (!isLaunchable(app)) return false;
     if (category !== 'all' && app.category !== category) return false;
+    if (offlineOnly && app.offline !== 'full') return false;
+    if (noDataCollection && app.privacy?.collectsData !== false) return false;
     if (tokens.length === 0) return true;
     const haystack = searchableText(app, categories, locale);
     return tokens.every((token) => haystack.includes(token));
   });
+  if (tokens.length === 0) return matched;
+  return matched
+    .map((app, index) => ({ app, index, score: relevanceScore(app, tokens, categories, locale) }))
+    .sort((first, second) => second.score - first.score || first.index - second.index)
+    .map((entry) => entry.app);
+}
+
+/** Counts launchable apps per category for the current search and quick filters. */
+export function categoryCounts(apps, options = {}) {
+  const list = Array.isArray(apps) ? apps : [];
+  const payloadCategories = Array.isArray(options.categories) ? options.categories : [];
+  const counts = { all: filterApps(list, { ...options, category: 'all' }).length };
+  for (const category of payloadCategories) {
+    if (!category || typeof category.id !== 'string' || category.id === '') continue;
+    counts[category.id] = filterApps(list, { ...options, category: category.id }).length;
+  }
+  return counts;
 }
 
 /** The launch URL opens the current browser copy of a mini-app on sobabear.com. */
@@ -185,19 +252,96 @@ export function launchUrl(app, origin = SITE_ORIGIN) {
 }
 
 /**
- * Resolves the listing's relative icon URL against the catalog URL.
- * Only https URLs are accepted, so a malformed listing cannot inject another
- * scheme into the panel's image source.
+ * Match patterns for tabs that already show this mini-app's browser copy:
+ * the launch URL and the versioned web directory the launch URL redirects to.
  */
-export function appIconUrl(app, catalogUrl = CATALOG_URL) {
-  const url = app?.icon?.url;
-  if (typeof url !== 'string' || url === '') return '';
+export function appTabPatterns(app) {
+  const patterns = [];
+  const slug = typeof app?.slug === 'string' ? app.slug : '';
+  const id = typeof app?.id === 'string' ? app.id : '';
+  const version = typeof app?.version === 'string' ? app.version : '';
+  if (slug) patterns.push(`${SITE_ORIGIN}/mini-apps/${encodeURIComponent(slug)}/launch`);
+  if (id && version) {
+    patterns.push(`${SITE_ORIGIN}/mini-apps/v1/apps/${encodeURIComponent(id)}/${encodeURIComponent(version)}/web/*`);
+  }
+  return patterns;
+}
+
+/**
+ * Resolves a catalog asset path against the catalog URL.
+ * Only https URLs are accepted, so a malformed listing cannot inject another
+ * scheme into the panel's image sources.
+ */
+export function catalogAssetUrl(value, catalogUrl = CATALOG_URL) {
+  if (typeof value !== 'string' || value === '') return '';
   try {
-    const resolved = new URL(url, catalogUrl);
+    const resolved = new URL(value, catalogUrl);
     return resolved.protocol === 'https:' ? resolved.href : '';
   } catch {
     return '';
   }
+}
+
+/** Resolves the listing's relative icon URL against the catalog URL. */
+export function appIconUrl(app, catalogUrl = CATALOG_URL) {
+  return catalogAssetUrl(app?.icon?.url, catalogUrl);
+}
+
+/** Resolves every https-only screenshot URL for an app. */
+export function appScreenshotUrls(app, catalogUrl = CATALOG_URL) {
+  const shots = Array.isArray(app?.screenshots) ? app.screenshots : [];
+  return shots.map((shot) => catalogAssetUrl(shot, catalogUrl)).filter(Boolean);
+}
+
+/** Accepts only absolute https URLs, e.g. a listing's canonical page. */
+export function httpsUrl(value) {
+  if (typeof value !== 'string' || value === '') return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Snapshot of app versions that the launcher treats as already seen. */
+export function versionsFromApps(apps) {
+  const versions = {};
+  for (const app of Array.isArray(apps) ? apps : []) {
+    if (!isLaunchable(app) || typeof app.id !== 'string' || app.id === '') continue;
+    versions[app.id] = typeof app.version === 'string' ? app.version : '';
+  }
+  return versions;
+}
+
+/**
+ * Finds apps that are new or whose version changed since the user last opened
+ * them. A null seen map means no baseline exists yet, so nothing is flagged on
+ * first run or after an upgrade from a version without the baseline.
+ */
+export function catalogUpdates(apps, seen) {
+  const statuses = {};
+  if (!seen || typeof seen !== 'object' || Array.isArray(seen)) return { statuses, count: 0 };
+  let count = 0;
+  for (const app of Array.isArray(apps) ? apps : []) {
+    if (!isLaunchable(app) || typeof app.id !== 'string' || app.id === '') continue;
+    const version = typeof app.version === 'string' ? app.version : '';
+    if (!Object.prototype.hasOwnProperty.call(seen, app.id)) {
+      statuses[app.id] = 'new';
+      count += 1;
+    } else if (seen[app.id] !== version) {
+      statuses[app.id] = 'updated';
+      count += 1;
+    }
+  }
+  return { statuses, count };
+}
+
+/** Returns a copy of the seen map with this app's current version recorded. */
+export function markAppSeen(seen, app) {
+  const current = seen && typeof seen === 'object' && !Array.isArray(seen) ? seen : {};
+  if (!app || typeof app.id !== 'string' || app.id === '') return { ...current };
+  return { ...current, [app.id]: typeof app.version === 'string' ? app.version : '' };
 }
 
 /** Moves an app id to the front of the recent list, removing duplicates. */

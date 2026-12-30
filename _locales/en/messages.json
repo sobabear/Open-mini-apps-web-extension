@@ -4,9 +4,13 @@
   "extDescription": {
     "message": "Browse and open Open Mini Apps mini-apps from a side panel. Mini-apps run on sobabear.com in a regular tab."
   },
+  "commandOpenLauncher": { "message": "Open the mini-app launcher" },
   "searchPlaceholder": { "message": "Search mini-apps" },
   "searchLabel": { "message": "Search mini-apps" },
   "categoriesLabel": { "message": "Categories" },
+  "filtersLabel": { "message": "Quick filters" },
+  "offlineReadyFilter": { "message": "Offline ready" },
+  "noDataFilter": { "message": "No data collection" },
   "refresh": { "message": "Refresh" },
   "refreshLabel": { "message": "Refresh catalog" },
   "allCategory": { "message": "All" },
@@ -36,7 +40,45 @@
     "message": "Opened $NAME$",
     "placeholders": { "name": { "content": "$1" } }
   },
+  "switchedTo": {
+    "message": "Switched to $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
   "openFailed": { "message": "Couldn't open the mini-app." },
   "offlineBadge": { "message": "Offline" },
-  "offlineBadgeTitle": { "message": "Works fully offline" }
+  "offlineBadgeTitle": { "message": "Works fully offline" },
+  "newBadge": { "message": "New" },
+  "newBadgeTitle": { "message": "Newly published mini-app" },
+  "updatedBadge": { "message": "Updated" },
+  "updatedBadgeTitle": { "message": "Updated since you last opened it" },
+  "detailsLabel": {
+    "message": "Details for $NAME$",
+    "placeholders": { "name": { "content": "$1" } }
+  },
+  "back": { "message": "Back" },
+  "openApp": { "message": "Open mini-app" },
+  "screenshotsTitle": { "message": "Screenshots" },
+  "screenshotAlt": {
+    "message": "$NAME$ screenshot $NUMBER$",
+    "placeholders": {
+      "name": { "content": "$1" },
+      "number": { "content": "$2" }
+    }
+  },
+  "aboutTitle": { "message": "About" },
+  "releaseNotesTitle": { "message": "What's new" },
+  "privacyTitle": { "message": "Privacy" },
+  "privacyNoData": { "message": "Collects no data" },
+  "privacyCollects": { "message": "Collects data" },
+  "detailsTitle": { "message": "Details" },
+  "versionLabel": { "message": "Version" },
+  "categoryLabel": { "message": "Category" },
+  "offlineLabel": { "message": "Offline" },
+  "offlineFull": { "message": "Works fully offline" },
+  "offlinePartial": { "message": "Some features need a network" },
+  "offlineNone": { "message": "Needs a network" },
+  "ageRatingLabel": { "message": "Age rating" },
+  "permissionsLabel": { "message": "Permissions" },
+  "networkLabel": { "message": "Network access" },
+  "openWebPage": { "message": "Open app page" }
 }
